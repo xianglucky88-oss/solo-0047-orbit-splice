@@ -1,0 +1,256 @@
+{
+  "project_shape": "backend",
+  "modules": [
+    {
+      "id": "cmd-server-config",
+      "path": "cmd/server/config.go",
+      "role": "config"
+    },
+    {
+      "id": "cmd-server-main",
+      "path": "cmd/server/main.go",
+      "role": "main"
+    },
+    {
+      "id": "internal-domain-archive",
+      "path": "internal/domain/archive.go",
+      "role": "archive"
+    },
+    {
+      "id": "internal-domain-blend",
+      "path": "internal/domain/blend.go",
+      "role": "blend"
+    },
+    {
+      "id": "internal-domain-candidate",
+      "path": "internal/domain/candidate.go",
+      "role": "candidate"
+    },
+    {
+      "id": "internal-domain-discontinuity",
+      "path": "internal/domain/discontinuity.go",
+      "role": "discontinuity"
+    },
+    {
+      "id": "internal-domain-export",
+      "path": "internal/domain/export.go",
+      "role": "export"
+    },
+    {
+      "id": "internal-domain-gain",
+      "path": "internal/domain/gain.go",
+      "role": "gain"
+    },
+    {
+      "id": "internal-domain-input",
+      "path": "internal/domain/input.go",
+      "role": "input"
+    },
+    {
+      "id": "internal-domain-level",
+      "path": "internal/domain/level.go",
+      "role": "level"
+    },
+    {
+      "id": "internal-domain-metadata",
+      "path": "internal/domain/metadata.go",
+      "role": "metadata"
+    },
+    {
+      "id": "internal-domain-meter",
+      "path": "internal/domain/meter.go",
+      "role": "meter"
+    },
+    {
+      "id": "internal-domain-pcm_decode",
+      "path": "internal/domain/pcm_decode.go",
+      "role": "pcm decode"
+    },
+    {
+      "id": "internal-domain-quantize",
+      "path": "internal/domain/quantize.go",
+      "role": "quantize"
+    },
+    {
+      "id": "internal-domain-scoring",
+      "path": "internal/domain/scoring.go",
+      "role": "scoring"
+    },
+    {
+      "id": "internal-domain-selection",
+      "path": "internal/domain/selection.go",
+      "role": "selection"
+    },
+    {
+      "id": "internal-domain-splice",
+      "path": "internal/domain/splice.go",
+      "role": "splice"
+    },
+    {
+      "id": "internal-domain-validate",
+      "path": "internal/domain/validate.go",
+      "role": "validate"
+    },
+    {
+      "id": "internal-domain-wave_chunks",
+      "path": "internal/domain/wave_chunks.go",
+      "role": "wave chunks"
+    },
+    {
+      "id": "internal-domain-wave_format",
+      "path": "internal/domain/wave_format.go",
+      "role": "wave format"
+    },
+    {
+      "id": "internal-domain-wave_header",
+      "path": "internal/domain/wave_header.go",
+      "role": "wave header"
+    },
+    {
+      "id": "internal-domain-wave_read",
+      "path": "internal/domain/wave_read.go",
+      "role": "wave read"
+    },
+    {
+      "id": "internal-domain-wave_write",
+      "path": "internal/domain/wave_write.go",
+      "role": "wave write"
+    },
+    {
+      "id": "internal-domain-windows",
+      "path": "internal/domain/windows.go",
+      "role": "windows"
+    },
+    {
+      "id": "internal-service-build",
+      "path": "internal/service/build.go",
+      "role": "build"
+    },
+    {
+      "id": "internal-service-decode",
+      "path": "internal/service/decode.go",
+      "role": "decode"
+    },
+    {
+      "id": "internal-service-download",
+      "path": "internal/service/download.go",
+      "role": "download"
+    },
+    {
+      "id": "internal-service-example",
+      "path": "internal/service/example.go",
+      "role": "example"
+    },
+    {
+      "id": "internal-service-health",
+      "path": "internal/service/health.go",
+      "role": "health"
+    },
+    {
+      "id": "internal-service-output",
+      "path": "internal/service/output.go",
+      "role": "output"
+    },
+    {
+      "id": "internal-service-router",
+      "path": "internal/service/router.go",
+      "role": "router"
+    },
+    {
+      "id": "internal-service-service",
+      "path": "internal/service/service.go",
+      "role": "service"
+    },
+    {
+      "id": "internal-vault-digest",
+      "path": "internal/vault/digest.go",
+      "role": "digest"
+    },
+    {
+      "id": "internal-vault-read",
+      "path": "internal/vault/read.go",
+      "role": "read"
+    },
+    {
+      "id": "internal-vault-stage",
+      "path": "internal/vault/stage.go",
+      "role": "stage"
+    },
+    {
+      "id": "internal-vault-write",
+      "path": "internal/vault/write.go",
+      "role": "write"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "product",
+      "name": "循环周期母带",
+      "entry": "POST /v1/build",
+      "success": "解析原始 PCM，约束周期并评分选点，交叠、量化后输出可复读周期与量测。",
+      "failure": "破损 RIFF、端点越界或没有可行周期返回 422。",
+      "verification": "python3 -B tools/verify.py product",
+      "steps": [
+        "POST /v1/build",
+        "解析原始 PCM，约束周期并评分选点，交叠、量化后输出可复读周期与量测。"
+      ],
+      "module_ids": [
+        "internal-domain-wave_read",
+        "internal-domain-selection",
+        "internal-domain-scoring",
+        "internal-domain-splice",
+        "internal-domain-meter",
+        "internal-domain-wave_write"
+      ]
+    },
+    {
+      "id": "persistence",
+      "name": "成品归档与复取",
+      "entry": "POST /v1/build、GET /v1/artifacts/{digest}",
+      "success": "重复提交同一成品只归档一次；重启后复取字节相同。",
+      "failure": "内容被改动或格式不符时不会把错误数据当成指定制品返回。",
+      "verification": "python3 -B tools/verify.py persistence",
+      "steps": [
+        "POST /v1/build、GET /v1/artifacts/{digest}",
+        "重复提交同一成品只归档一次；重启后复取字节相同。"
+      ],
+      "module_ids": [
+        "internal-service-build",
+        "internal-vault-write",
+        "internal-vault-stage",
+        "internal-vault-read",
+        "internal-service-download"
+      ]
+    },
+    {
+      "id": "contract",
+      "name": "输入与 HTTP 合同",
+      "entry": "GET /v1/example、POST /v1/build",
+      "success": "内置合成请求以 JSON 提供，按入口契约接收。",
+      "failure": "错误媒体类型、未知字段、多余内容与超长输入分级拒绝。",
+      "verification": "python3 -B tools/verify.py contract",
+      "steps": [
+        "GET /v1/example、POST /v1/build",
+        "内置合成请求以 JSON 提供，按入口契约接收。"
+      ],
+      "module_ids": [
+        "internal-service-example",
+        "internal-service-router",
+        "internal-service-decode",
+        "internal-service-output"
+      ]
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "policy_rules",
+      "capacity",
+      "error_propagation",
+      "export_freeze",
+      "idempotency",
+      "concurrency",
+      "snapshot_consistency",
+      "versioning_audit"
+    ]
+  }
+}
