@@ -6,7 +6,7 @@
 
 周期是 `End-Start-Fade`，必须满足 `MinPeriod..MaxPeriod` 且留足两端上下文与重叠。评分使用跨缝振幅差、一级差分差、局部 RMS 差和有淡变时的交叠差；平分按最早开始、再最早结束选取。先输出中段，末端用线性权重将源尾交叠到源头，形成一个完整周期。`TargetPeak=0` 保留增益，否则应用同声道一致的系数，上限 8 倍，之后饱和量化。
 
-ZIP 包含 `period.wav` 和 `edit.json`。WAV 从所选 `Start+Fade` 开始输出一个周期，沿用源声道和采样率。不附播放器循环标记，接收方可按确切 `PeriodFrames` 循环。编辑说明保留端点、候选数、原始接缝评分和输出量化后的首尾差、峰值、RMS 与 DC。
+ZIP 包含 `period.wav` 和 `edit.json`。普通构建的 WAV 从所选 `Start+Fade` 开始输出一个周期，沿用源声道和采样率。设备构建通过 `DeviceFrameBudget`（等价的 `Device: {"FrameBudget": ...}` 嵌套形式也可）启用：源必须是至少 24 kHz 的 PCM16，仅接受交叠后周期 `PeriodFrames*24000/SourceRate` 为正整数且不超过预算的接缝，评分、平分顺序和源周期约束不变。设备 WAV 固定为 24 kHz、保留源声道数与 `OriginFrame`，帧数就是换算出的整数设备帧；峰值设置在重采样后的设备样点上执行。编辑信息保留源端点并给出 `DeviceFrames`。不附播放器循环标记，接收方可按确切 `PeriodFrames` 循环。编辑说明保留端点、候选数、原始接缝评分和输出量化后的首尾差、峰值、RMS 与 DC。
 
 ## HTTP 接口
 

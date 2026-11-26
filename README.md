@@ -19,6 +19,10 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @request.json http:/
 
 取返回 JSON 里的 `artifact` 路径，向同一服务发送 GET，获得 `loop-master.zip`。输出摘要是交付原始字节的 SHA-256。
 
+## 设备循环
+
+在请求中加入正整数 `DeviceFrameBudget`（或 `"Device": {"FrameBudget": ...}`）可生成固定 24 kHz 的设备版循环。源 WAV 必须仍为 PCM16 且采样率不低于 24 kHz；只有交叠后的源周期能精确换算为正整数设备帧、且帧数不超过预算的接缝才会参与原有评分。设备版保留源声道和原播放起点，输出恰好一圈，不补帧、不丢帧；峰值归一化作用于降采样后的设备样点。普通请求不带该选项时仍按源采样率交付。
+
 ## 核验
 
 `go build ./...` 构建全部 Go 包。安装 Python 3.9+ 后运行 `python3 -B tools/verify.py all`：启动临时回环服务，用内置样例验证实际产物与拒绝边界、并发去重、重启复取和损坏拒绝，随后关闭实例。完整测试套件暂缓。详见 [PROJECT_SPEC.md](PROJECT_SPEC.md)。

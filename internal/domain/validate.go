@@ -2,6 +2,10 @@ package domain
 
 import "fmt"
 
+func deviceRateError(rate int) error {
+	return fmt.Errorf("device build requires a PCM source of at least %d Hz; got %d Hz", DeviceRate, rate)
+}
+
 func validate(r Request, n int) error {
 	if r.Context < 2 || r.Context > 32 || r.Fade == 1 || r.Fade < 0 || r.Fade > 8192 {
 		return fmt.Errorf("invalid seam context or crossfade length")
