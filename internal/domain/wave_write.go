@@ -18,7 +18,11 @@ func encode(s Signal) []byte {
 	copy(out[36:], "data")
 	u32(out[40:], uint32(2*len(s.Values)))
 	for i, v := range s.Values {
-		u16(out[44+2*i:], uint16(toPCM(v)))
+		if s.Codes != nil {
+			u16(out[44+2*i:], uint16(s.Codes[i]))
+		} else {
+			u16(out[44+2*i:], uint16(toPCM(v)))
+		}
 	}
 	return out
 }
