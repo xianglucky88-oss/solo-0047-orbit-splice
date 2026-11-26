@@ -12,9 +12,13 @@ type Signal struct {
 }
 
 func pcm(data []byte, f Format) (Signal, error) {
+	return pcmMinFrames(data, f, 4)
+}
+
+func pcmMinFrames(data []byte, f Format, minimumFrames int) (Signal, error) {
 	stride := 2 * f.Channels
 	frames := len(data) / stride
-	if len(data)%stride != 0 || frames < 4 || frames > 480000 {
+	if len(data)%stride != 0 || frames < minimumFrames || frames > 480000 {
 		return Signal{}, fmt.Errorf("invalid or excessive frame count")
 	}
 	values := make([]float64, frames*f.Channels)

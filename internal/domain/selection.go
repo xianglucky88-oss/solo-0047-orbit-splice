@@ -13,7 +13,7 @@ func selectLoop(s Signal, r Request) (Choice, error) {
 	for a := r.Start.First; a <= r.Start.Last; a++ {
 		for b := r.End.First; b <= r.End.Last; b++ {
 			p, ok := candidate(a, b, r)
-			if !ok {
+			if !ok || !intervalReliable(r.reliable, p) {
 				continue
 			}
 			q := evaluate(s, p, r)
