@@ -17,12 +17,12 @@ func (s *Service) build(w http.ResponseWriter, r *http.Request) {
 		problem(w, 503, "compiler busy")
 		return
 	}
-	input, status, err := decode(w, r)
+	input, status, err := decodeBuild(w, r)
 	if err != nil {
 		problem(w, status, err.Error())
 		return
 	}
-	bytes, err := compile(input)
+	bytes, err := compileCommand(input)
 	if err != nil {
 		problem(w, 422, err.Error())
 		return

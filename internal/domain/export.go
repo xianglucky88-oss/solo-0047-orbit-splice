@@ -5,6 +5,10 @@ import "encoding/json"
 const Filename = "loop-master.zip"
 
 func Build(r Request) ([]byte, error) {
+	if n := len(r.Layers); n == 2 || n == 3 {
+		margin := r.Margin
+		return BuildBundle(Bundle{Layers: r.Layers, Margin: margin})
+	}
 	source, err := decode(r.WAV)
 	if err != nil {
 		return nil, err
