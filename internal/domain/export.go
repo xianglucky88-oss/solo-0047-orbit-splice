@@ -5,6 +5,10 @@ import "encoding/json"
 const Filename = "loop-master.zip"
 
 func Build(r Request) ([]byte, error) {
+	if cfg, ok := r.RingSettings(); ok {
+		return BuildRing(r, cfg)
+	}
+
 	source, err := decode(r.WAV)
 	if err != nil {
 		return nil, err
