@@ -46,6 +46,9 @@ class Service:
     def post(self, value):
         return self.call('/v1/build', json.dumps(value).encode(), {'Content-Type': 'application/json'})
 
+    def post_pack(self, value):
+        return self.call('/v1/packs', json.dumps(value).encode(), {'Content-Type': 'application/json'})
+
     def demo(self):
         status, _, data = self.call('/v1/example')
         assert status == 200
@@ -80,8 +83,8 @@ def contract(s):
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    if mode not in ('product', 'persistence', 'contract', 'all'):
-        raise SystemExit('mode: product | persistence | contract | all')
+    if mode not in ('product', 'persistence', 'contract', 'pack', 'all'):
+        raise SystemExit('mode: product | persistence | contract | pack | all')
     with tempfile.TemporaryDirectory(prefix='media-workflow-') as root:
         binary, data = Path(root)/'server', Path(root)/'artifacts'
         subprocess.run(['go','build','-o',str(binary),'./cmd/server'], check=True)
@@ -90,6 +93,8 @@ def main():
                 contract(s)
             if mode in ('product', 'all'):
                 check_product(s)
+            if mode in ('pack', 'all'):
+                check_pack(s)
             if mode in ('persistence', 'all'):
                 example = s.demo()
                 with concurrent.futures.ThreadPoolExecutor(2) as pool:
@@ -148,6 +153,73 @@ def check_product(s):
     assert s.post(r)[0]==422
     r=s.demo();r['WAV']=base64.b64encode(b'RIFFshort').decode()
     assert s.post(r)[0]==422
+
+
+def mono_wav(rate, samples):
+    data = struct.pack(f'<{len(samples)}h', *samples)
+    header = b'RIFF' + struct.pack('<I', 36 + len(data)) + b'WAVEfmt '
+    header += struct.pack('<IHHIIHH', 16, 1, 1, rate, rate * 2, 2, 16)
+    header += b'data' + struct.pack('<I', len(data))
+    return header + data
+
+
+def pack_request(count):
+    samples = [800] * 4 + [-600] * 4 + [1200, 2400, 2400, 1200]
+
+    def region(lower, upper):
+        return {
+            'Lower': lower, 'Upper': upper,
+            'Start': {'First': lower, 'Last': lower},
+            'End': {'First': upper, 'Last': upper},
+            'MinPeriod': 4, 'MaxPeriod': 4, 'Fade': 0, 'Context': 2,
+        }
+
+    return {
+        'WAV': base64.b64encode(mono_wav(8000, samples)).decode(),
+        'Regions': [region(0, 4), region(4, 8), region(8, 12)],
+        'Count': count, 'MinPeak': 100, 'MaxPeak': 200, 'MaxSeamGap': 0,
+    }
+
+
+def check_pack(s):
+    status, _, body = s.call('/v1/pack-example')
+    assert status == 200
+    example = json.loads(body)
+    assert example['Count'] == 2 and len(example['Regions']) == 3
+    row = receipt(s.post_pack(example))
+    blob = fetch(s, row)
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        names = set(z.namelist())
+        assert names == {'edit.json', 'variant-0.wav', 'variant-1.wav'}
+        edit = json.loads(z.read('edit.json'))
+        assert edit['schema'] == 'variant-pack/v1' and edit['count'] == 2
+        frames = []
+        for i in range(2):
+            with wave.open(io.BytesIO(z.read(f'variant-{i}.wav'))) as w:
+                assert w.getframerate() == 8000 and w.getnchannels() == 1
+                raw = struct.unpack(f'<{w.getnframes()}h', w.readframes(w.getnframes()))
+                frames.append(raw)
+                peak = max(abs(x) for x in raw)
+                assert 100 <= peak <= 200
+                assert abs(raw[0]) == 100 and abs(raw[-1]) == 100
+    regions = {v['region'] for v in edit['variants']}
+    assert regions == {0, 2}
+    for check in edit['seamChecks']:
+        assert check['gap'] == 0
+    for i, raw in enumerate(frames):
+        for other in frames:
+            assert abs(raw[-1] - other[0]) == 0
+        note = edit['variants'][i]
+        assert 0 < note['gain'] <= 8
+        span = note['span']
+        assert span['Start'] == note['region'] * 4
+        assert span['End'] == span['Start'] + 4
+    # Requesting one variant per all three regions must be rejected outright.
+    assert s.post_pack(pack_request(3))[0] == 422
+    # Unknown fields and wrong media type keep the shared HTTP contract.
+    bad = dict(example, bogus=1)
+    assert s.post_pack(bad)[0] == 400
+    assert s.call('/v1/packs', b'{}')[0] == 415
 
 
 if __name__ == '__main__':

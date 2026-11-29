@@ -17,6 +17,66 @@
       "role": "archive"
     },
     {
+      "id": "internal-domain-pack_input",
+      "path": "internal/domain/pack_input.go",
+      "role": "pack input"
+    },
+    {
+      "id": "internal-domain-pack_validate",
+      "path": "internal/domain/pack_validate.go",
+      "role": "pack validation"
+    },
+    {
+      "id": "internal-domain-pack_candidates",
+      "path": "internal/domain/pack_candidates.go",
+      "role": "pack candidates"
+    },
+    {
+      "id": "internal-domain-pack_solver",
+      "path": "internal/domain/pack_solver.go",
+      "role": "gain boxes"
+    },
+    {
+      "id": "internal-domain-pack_fit",
+      "path": "internal/domain/pack_fit.go",
+      "role": "gain fitting"
+    },
+    {
+      "id": "internal-domain-pack_select",
+      "path": "internal/domain/pack_select.go",
+      "role": "pack selection"
+    },
+    {
+      "id": "internal-domain-pack_metadata",
+      "path": "internal/domain/pack_metadata.go",
+      "role": "pack metadata"
+    },
+    {
+      "id": "internal-domain-pack_archive",
+      "path": "internal/domain/pack_archive.go",
+      "role": "pack archive"
+    },
+    {
+      "id": "internal-domain-pack_export",
+      "path": "internal/domain/pack_export.go",
+      "role": "pack export"
+    },
+    {
+      "id": "internal-service-pack_build",
+      "path": "internal/service/pack_build.go",
+      "role": "pack build"
+    },
+    {
+      "id": "internal-service-pack_decode",
+      "path": "internal/service/pack_decode.go",
+      "role": "pack decode"
+    },
+    {
+      "id": "internal-service-pack_example",
+      "path": "internal/service/pack_example.go",
+      "role": "pack example"
+    },
+    {
       "id": "internal-domain-blend",
       "path": "internal/domain/blend.go",
       "role": "blend"
@@ -238,6 +298,25 @@
         "internal-service-router",
         "internal-service-decode",
         "internal-service-output"
+      ]
+    },
+    {
+      "id": "pack",
+      "name": "变体包",
+      "entry": "GET /v1/pack-example、POST /v1/packs",
+      "success": "从互不重叠的源区间选出满足峰值与全部首尾接续差的最低分变体组合，打包可核对来源的多条 WAV。",
+      "failure": "区间重叠、峰值或增益不可达、接续差无解或凑不足条数时整包 422 拒绝。",
+      "verification": "python3 -B tools/verify.py pack",
+      "steps": [
+        "GET /v1/pack-example、POST /v1/packs",
+        "逐区候选、增益拟合与分支限界选包，量化打包并经下载入口复取。"
+      ],
+      "module_ids": [
+        "internal-domain-pack_select",
+        "internal-domain-pack_fit",
+        "internal-domain-pack_archive",
+        "internal-service-pack_build",
+        "internal-service-pack_example"
       ]
     }
   ],

@@ -24,9 +24,13 @@ func (s *Service) download(w http.ResponseWriter, r *http.Request) {
 		problem(w, 500, "cannot read artifact")
 		return
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="`+domain.Filename+`"`)
+	filename := domain.Filename
+	if domain.IsPackArchive(data) {
+		filename = domain.PackFilename
+	}
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	w.Header().Set("ETag", `"`+digest+`"`)
-	http.ServeContent(w, r, domain.Filename, time.Time{}, bytes.NewReader(data))
+	http.ServeContent(w, r, filename, time.Time{}, bytes.NewReader(data))
 }
